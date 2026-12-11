@@ -75,6 +75,14 @@ service:
   containerPort: 1080
   # -- The container/service port the SMTP server listens on (sets the SMTP_PORT env var).
   smtpPort: 1025
+  # -- Extra ports to add to the Service, e.g. for a sidecar from `extraContainers`.
+  # An ingress path selects one by name with `servicePort`.
+  # For example:
+  #   - name: oauth2-proxy
+  #     port: 4180
+  #     targetPort: oauth2-proxy
+  #     protocol: TCP
+  extraPorts: []
 
 ingress:
   # -- Enables the use of an ingress controller.
@@ -89,6 +97,10 @@ ingress:
         - pathType: ImplementationSpecific # -- The pathType to use for the ingress.
           # -- The path to use for the ingress.
           path: /
+          # The Service port this path routes to: a port name (string) or number.
+          # Defaults to `service.port`. Set it to a port from `service.extraPorts`
+          # (e.g. `oauth2-proxy`) to route through a sidecar.
+          # servicePort: oauth2-proxy
       # -- The host to use for the ingress.
       host: chart-example.local
   # -- TLS configuration for ingress
@@ -131,6 +143,21 @@ readinessProbe:
 #   - name: RUST_LOG
 #     value: "mailcrab_backend=info"
 env: []
+
+# -- Extra containers (sidecars) to add to the pod, after the MailCrab container.
+# To expose a sidecar, add its port to `service.extraPorts` and point an ingress path
+# at it with `servicePort`. For example, an oauth2-proxy in front of the web interface:
+#   - name: oauth2-proxy
+#     image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+#     args:
+#       - --http-address=0.0.0.0:4180
+#       - --upstream=http://127.0.0.1:1080/  # service.containerPort
+#       # ... provider, client and cookie settings
+#     ports:
+#       - name: oauth2-proxy
+#         containerPort: 4180
+#         protocol: TCP
+extraContainers: []
 
 # -- Node labels for pod assignment.
 nodeSelector: {}

@@ -1,0 +1,86 @@
+suite: sidecar in front of the web interface
+templates:
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+tests:
+  - it: renders only the mailcrab container and ports by default
+    set:
+      ingress.enabled: true
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.containers
+          count: 1
+        template: deployment.yaml
+      - lengthEqual:
+          path: spec.ports
+          count: 2
+        template: service.yaml
+      - equal:
+          path: spec.rules[0].http.paths[0].backend.service.port
+          value:
+            number: 80
+        template: ingress.yaml
+
+  - it: adds an oauth2-proxy sidecar, its Service port and routes the ingress to it
+    set:
+      extraContainers:
+        - name: oauth2-proxy
+          image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+          args:
+            - --http-address=0.0.0.0:4180
+            - --upstream=http://127.0.0.1:1080/
+          ports:
+            - name: oauth2-proxy
+              containerPort: 4180
+              protocol: TCP
+      service.extraPorts:
+        - name: oauth2-proxy
+          port: 4180
+          targetPort: oauth2-proxy
+          protocol: TCP
+      ingress.enabled: true
+      ingress.hosts:
+        - host: mail.example.com
+          paths:
+            - path: /
+              pathType: Prefix
+              servicePort: oauth2-proxy
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: mailcrab
+        template: deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[1].name
+          value: oauth2-proxy
+        template: deployment.yaml
+      - equal:
+          path: spec.ports[2]
+          value:
+            name: oauth2-proxy
+            port: 4180
+            targetPort: oauth2-proxy
+            protocol: TCP
+        template: service.yaml
+      - equal:
+          path: spec.rules[0].http.paths[0].backend.service.port
+          value:
+            name: oauth2-proxy
+        template: ingress.yaml
+
+  - it: routes an ingress path to a Service port number
+    set:
+      ingress.enabled: true
+      ingress.hosts:
+        - host: mail.example.com
+          paths:
+            - path: /
+              pathType: Prefix
+              servicePort: 4180
+    asserts:
+      - equal:
+          path: spec.rules[0].http.paths[0].backend.service.port
+          value:
+            number: 4180
+        template: ingress.yaml

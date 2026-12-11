@@ -15,5 +15,8 @@ spec:
       targetPort: smtp
       protocol: TCP
       name: smtp
+    {{- with .Values.service.extraPorts }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
   selector:
     {{- include "mailcrab.selectorLabels" . | nindent 4 }}

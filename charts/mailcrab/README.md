@@ -15,6 +15,7 @@ A Helm chart for deploying MailCrab in Kubernetes.
 | autoscaling.targetCPUUtilizationPercentage | int | `80` | Target average CPU utilization percentage. Set to `null` to disable. |
 | autoscaling.targetMemoryUtilizationPercentage | int | `nil` | Target average memory utilization percentage. Set to `null` to disable. |
 | env | list | `[]` | Extra environment variables to pass to the MailCrab container. See https://github.com/tweedegolf/mailcrab#configuration |
+| extraContainers | list | `[]` | Extra containers (sidecars) to add to the pod, after the MailCrab container. To expose a sidecar, add its port to `service.extraPorts` and point an ingress path at it with `servicePort`. |
 | fullnameOverride | string | `""` | Configure the fullname override for resources. |
 | image.pullPolicy | string | `"Always"` | Specify an imagePullPolicy, defaults to 'Always' if image tag is 'latest', else set to 'IfNotPresent' |
 | image.repository | string | `"docker.io/marlonb/mailcrab"` | Image to use for the deployment. |
@@ -39,6 +40,7 @@ A Helm chart for deploying MailCrab in Kubernetes.
 | resources | object | `{}` | Resource requests and limits for the container. |
 | securityContext | object | `{}` | Configure the security context for the container. |
 | service.containerPort | int | `1080` | The container port the web interface listens on (sets the HTTP_PORT env var). |
+| service.extraPorts | list | `[]` | Extra ports to add to the Service, e.g. for a sidecar from `extraContainers`. An ingress path selects one by name with `servicePort`. |
 | service.port | int | `80` | The port to expose on the service for the web interface. |
 | service.smtpPort | int | `1025` | The container/service port the SMTP server listens on (sets the SMTP_PORT env var). |
 | service.type | string | `"ClusterIP"` | The type of service to create. |

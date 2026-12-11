@@ -37,7 +37,13 @@ spec:
               service:
                 name: {{ $fullName }}
                 port:
+                  {{- if kindIs "string" .servicePort }}
+                  name: {{ .servicePort }}
+                  {{- else if .servicePort }}
+                  number: {{ .servicePort | int }}
+                  {{- else }}
                   number: {{ $svcPort }}
+                  {{- end }}
           {{- end }}
     {{- end }}
 {{- end }}

@@ -165,6 +165,28 @@ async fn functional() {
     assert!(sorted_messages[2].has_plain);
     assert_eq!(sorted_messages[2].attachments.len(), 1);
 
+    // message bodies must be served sandboxed without scripts
+    let http_port: u16 = parse_env_var("HTTP_PORT", 1080);
+    for message in &sorted_messages {
+        let response = Client::new()
+            .get(format!(
+                "http://127.0.0.1:{http_port}/api/message/{}/body",
+                message.id
+            ))
+            .send()
+            .await
+            .unwrap();
+
+        assert!(response.status().is_success());
+
+        let headers = response.headers();
+        let csp = headers["content-security-policy"].to_str().unwrap();
+        assert!(csp.starts_with("sandbox "));
+        assert!(!csp.contains("allow-scripts"));
+        assert!(csp.contains("script-src 'none'"));
+        assert_eq!(headers["x-content-type-options"], "nosniff");
+    }
+
     // send a large attachment and verify it can be downloaded via the URL endpoint
     const SIZE: usize = 75 * 1024 * 1024; // 75 MiB
     send_large_file(SIZE).await.expect("send failed");
@@ -186,7 +208,6 @@ async fn functional() {
     assert_eq!(meta.attachments.len(), 1);
     assert_eq!(meta.attachments[0].filename, "large.bin");
 
-    let http_port: u16 = parse_env_var("HTTP_PORT", 1080);
     let client = Client::builder()
         .timeout(Duration::from_secs(60))
         .build()

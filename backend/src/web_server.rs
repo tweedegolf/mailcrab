@@ -143,14 +143,24 @@ async fn message_handler(
     }
 }
 
+const MESSAGE_BODY_CSP: &str =
+    "sandbox allow-same-origin allow-popups allow-popups-to-escape-sandbox; script-src 'none'";
+
 /// return message body (html/text)
 async fn message_body_handler(
     Path(id): Path<Uuid>,
     Extension(state): Extension<Arc<AppState>>,
-) -> Result<Html<String>, StatusCode> {
+) -> Result<Response, StatusCode> {
     if let Ok(storage) = state.storage.read() {
         match storage.get(&id) {
-            Some(message) => Ok(Html(message.render(&state.prefix))),
+            Some(message) => Ok((
+                [
+                    (header::CONTENT_SECURITY_POLICY, MESSAGE_BODY_CSP),
+                    (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+                ],
+                Html(message.render(&state.prefix)),
+            )
+                .into_response()),
             _ => Err(StatusCode::NOT_FOUND),
         }
     } else {

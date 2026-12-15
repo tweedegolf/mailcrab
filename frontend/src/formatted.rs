@@ -56,7 +56,11 @@ pub fn view(props: &FormattedProps) -> Html {
       <>
         <MessageHeader message={message.clone()} />
         <div class="body">
-          <iframe onload={onload} src={body_src}></iframe>
+          <iframe
+            onload={onload}
+            src={body_src}
+            sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          ></iframe>
         </div>
       </>
     }
